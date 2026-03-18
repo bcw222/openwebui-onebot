@@ -153,9 +153,19 @@ export class ChannelPoller extends EventEmitter {
     try {
       const channels = await openwebuiClient.getChannels();
 
-      // 检查是否有新频道
+      // 检查是否有新频道，并及时注册映射
       for (const channel of channels) {
         this.channelCache.set(channel.id, channel);
+
+        if (channel.type === 'dm' && channel.user_ids) {
+          const otherUserId = channel.user_ids.find(uid => uid !== this.selfUserId);
+          if (otherUserId) {
+            const oneBotUserId = userIdToOneBotId(otherUserId);
+            registerDmChannel(oneBotUserId, channel.id);
+            logger.debug(`DM 频道 ${channel.id} 对应用户 ${oneBotUserId}`);
+          }
+        }
+
         if (!this.lastSeenAt.has(channel.id)) {
           if (channel.type !== 'dm') {
             registerChannel(channel.id);
