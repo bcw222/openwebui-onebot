@@ -161,6 +161,10 @@ async function dispatch(
 /**
  * 发送群组消息（映射到 OpenWebUI 频道消息）
  */
+function createTempMessageId(channelId: string): string {
+  return `onebot-${channelId}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: number }> {
   const { group_id, message } = params;
 
@@ -181,15 +185,17 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
   }
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
+    temp_id: createTempMessageId(channelId),
     content,
     reply_to_id: replyOwuiId ?? undefined,
+    parent_id: replyOwuiId ?? undefined,
   });
 
   if (!result) {
     throw new Error('发送消息失败');
   }
 
-  const messageId = registerMessageId(result.id);
+  const messageId = registerMessageId(result.id, channelId);
   logger.info(`消息已发送到频道 ${channelId}: ${content.substring(0, 50)}`);
 
   return { message_id: messageId };
@@ -465,8 +471,10 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
   }
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
+    temp_id: createTempMessageId(channelId),
     content,
     reply_to_id: replyOwuiId ?? undefined,
+    parent_id: replyOwuiId ?? undefined,
   });
 
   if (!result) {
