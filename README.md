@@ -8,11 +8,22 @@
 
 ```
 OpenWebUI Channels  ←→  openwebui-onebot  ←→  OneBot 11 客户端
-                         (轮询 + REST API)      (4 种通信方式)
+                         (Socket.IO + HTTP)    (4 种通信方式)
+                            ↑
+                      实时连接优先，失败自动降级到轮询
 ```
 
 - **群组频道**（`type: group` 或 `null`）→ OneBot **群消息**（`group_message`）
 - **DM 频道**（`type: dm`）→ OneBot **私聊消息**（`private_message`）
+
+## 消息接收方式
+
+本服务支持两种消息接收方式，**自动切换**：
+
+1. **Socket.IO 实时连接**（优先）：通过 Socket.IO 协议连接到 OpenWebUI，实时接收消息事件
+2. **HTTP 轮询**（备用）：定期轮询 OpenWebUI API 获取新消息
+
+当 Socket.IO 连接失败或断开时，会自动降级到 HTTP 轮询模式；当 Socket.IO 恢复后，会自动切换回实时连接模式。
 
 ## 快速开始
 
@@ -21,6 +32,8 @@ OpenWebUI Channels  ←→  openwebui-onebot  ←→  OneBot 11 客户端
 ```bash
 docker run -d \
   -e OPENWEBUI_BASE_URL=http://your-openwebui:3000 \
+  -e OPENWEBUI_EMAIL=you@example.com \
+  -e OPENWEBUI_PASSWORD=your-password \
   -e OPENWEBUI_TOKEN=sk-xxx \
   -e ONEBOT_WS_REVERSE_URL=ws://your-nonebot:8080/onebot/v11/ws \
   -p 5700:5700 \
@@ -46,8 +59,19 @@ npm install && npm run build && npm start
 
 ```env
 OPENWEBUI_BASE_URL=http://localhost:3000   # OpenWebUI 地址
-OPENWEBUI_TOKEN=sk-xxx                     # OpenWebUI API Token（设置 → 账户 → API 密钥）
 ```
+
+### OpenWebUI 认证
+
+```env
+OPENWEBUI_EMAIL=you@example.com            # 推荐：Socket.IO 使用登录账号
+OPENWEBUI_PASSWORD=your-password           # 推荐：Socket.IO 使用登录密码
+OPENWEBUI_TOKEN=sk-xxx                     # 可选：HTTP API Token；未配置邮箱密码时，Socket.IO 会回退使用它
+```
+
+说明：
+- 当前项目的 [`Socket.IO`](src/socket-client.ts) 已优先对齐参考项目的登录方式，即通过 [`/api/v1/auths/signin`](src/socket-client.ts:65) 获取登录 token。
+- 如果只配置 [`OPENWEBUI_TOKEN`](src/config.ts:15) 而不配置 [`OPENWEBUI_EMAIL`](src/config.ts:16) / [`OPENWEBUI_PASSWORD`](src/config.ts:17)，HTTP API 通常可用，但在部分环境下 Socket.IO 可能连上却收不到频道事件。
 
 ### OneBot 通信方式（至少配置一种）
 

@@ -112,3 +112,44 @@ export interface ChannelMembersResponse {
   users: UserModel[];
   total: number;
 }
+
+/**
+ * Socket.IO 事件相关类型
+ */
+export interface ChannelMessage {
+  id: string;
+  channel_id: string;
+  user_id: string;
+  content: string;
+  data?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
+  reply_to_id?: string | null;
+  parent_id?: string | null;
+  created_at: number;
+  updated_at?: number;
+  is_pinned?: boolean;
+  user?: {
+    id: string;
+    name: string;
+    role: string;
+  };
+}
+
+export interface SocketChannelEvent {
+  channel_id: string;
+  message_id: string;
+  data: {
+    type: 'message' | 'message:update' | 'message:delete' | 'message:reaction:add' | 'message:reaction:remove' | 'channel:created';
+    data?: ChannelMessage & { temp_id?: string };
+  };
+  user?: {
+    id: string;
+    name: string;
+    role: string;
+  };
+  channel?: {
+    id: string;
+    name: string;
+    type: string | null;
+  };
+}

@@ -66,6 +66,6 @@ export function createHttpServer(): void {
   const port = config.onebot.httpPort!;
   app.listen(port, () => {
     logger.info(`OneBot HTTP 服务器已启动，监听端口 ${port}`);
-    logger.info(`API 端点: http://localhost:${port}/{action}`);
+    logger.debug(`API 端点: http://localhost:${port}/{action}`);
   });
 }

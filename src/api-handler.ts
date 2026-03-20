@@ -18,6 +18,8 @@ import {
   owuiContentToOneBotSegments,
   getChannelIdByMessageId,
 } from './message-converter';
+import { openWebUISocketClient } from './socket-client';
+import { typingIndicatorManager } from './typing-indicator';
 import type { Message } from './types/onebot';
 
 /** OneBot user_id → DM 频道 ID 的映射 */
@@ -28,6 +30,10 @@ const dmChannelByOneBotUserId = new Map<number, string>();
  */
 export function registerDmChannel(oneBotUserId: number, channelId: string): void {
   dmChannelByOneBotUserId.set(oneBotUserId, channelId);
+}
+
+export function getDmChannelIdByOneBotUserId(oneBotUserId: number): string | undefined {
+  return dmChannelByOneBotUserId.get(oneBotUserId);
 }
 import type {
   ApiRequest,
@@ -173,10 +179,8 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
     throw new Error(`找不到 group_id ${group_id} 对应的频道`);
   }
 
-  // 提取回复 ID
-  const replyOwuiId = extractReplyId(message)
-    ? getOwuiMessageId(parseInt(extractReplyId(message)!, 10))
-    : null;
+  // 发送打字指示器（如果 Socket.IO 已连接）
+  openWebUISocketClient.sendTypingIndicator(channelId);
 
   // 转换消息内容
   const content = oneBotMessageToOwuiContent(message);
@@ -185,10 +189,7 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
   }
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
-    temp_id: createTempMessageId(channelId),
     content,
-    reply_to_id: replyOwuiId ?? undefined,
-    parent_id: replyOwuiId ?? undefined,
   });
 
   if (!result) {
@@ -196,7 +197,8 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
   }
 
   const messageId = registerMessageId(result.id, channelId);
-  logger.info(`消息已发送到频道 ${channelId}: ${content.substring(0, 50)}`);
+  typingIndicatorManager.stop(channelId);
+  logger.debug(`消息已发送到频道 ${channelId}: ${content.substring(0, 50)}`);
 
   return { message_id: messageId };
 }
@@ -461,9 +463,8 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
     throw new Error(`找不到 user_id ${userId} 对应的 DM 频道，请先收到该用户的私信`);
   }
 
-  const replyOwuiId = extractReplyId(message)
-    ? getOwuiMessageId(parseInt(extractReplyId(message)!, 10))
-    : null;
+  // 发送打字指示器（如果 Socket.IO 已连接）
+  openWebUISocketClient.sendTypingIndicator(channelId);
 
   const content = oneBotMessageToOwuiContent(message);
   if (!content.trim()) {
@@ -471,10 +472,7 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
   }
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
-    temp_id: createTempMessageId(channelId),
     content,
-    reply_to_id: replyOwuiId ?? undefined,
-    parent_id: replyOwuiId ?? undefined,
   });
 
   if (!result) {
@@ -482,7 +480,8 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
   }
 
   const messageId = registerMessageId(result.id, channelId);
-  logger.info(`私聊消息已发送到 DM 频道 ${channelId}: ${content.substring(0, 50)}`);
+  typingIndicatorManager.stop(channelId);
+  logger.debug(`私聊消息已发送到 DM 频道 ${channelId}: ${content.substring(0, 50)}`);
 
   return { message_id: messageId };
 }

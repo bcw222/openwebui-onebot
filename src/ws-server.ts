@@ -114,7 +114,8 @@ export function createWsServer(): void {
 
   // /api 连接处理：只处理 API 请求
   apiWss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
-    logger.info(`WebSocket /api 客户端连接: ${req.socket.remoteAddress}`);
+    logger.info('WebSocket /api 客户端已连接');
+    logger.debug(`WebSocket /api 客户端地址: ${req.socket.remoteAddress}`);
     bindApiHandler(ws);
     ws.on('error', (err) => logger.warn('WebSocket /api 错误:', err.message));
     ws.on('close', () => logger.debug('WebSocket /api 客户端断开'));
@@ -122,7 +123,8 @@ export function createWsServer(): void {
 
   // /event 连接处理：只推送事件
   eventWss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
-    logger.info(`WebSocket /event 客户端连接: ${req.socket.remoteAddress}`);
+    logger.info('WebSocket /event 客户端已连接');
+    logger.debug(`WebSocket /event 客户端地址: ${req.socket.remoteAddress}`);
     eventDispatcher.addWsClient(ws);
     sendConnectEvent(ws);
     ws.on('error', (err) => logger.warn('WebSocket /event 错误:', err.message));
@@ -131,7 +133,8 @@ export function createWsServer(): void {
 
   // / 连接处理：Universal（API + 事件）
   universalWss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
-    logger.info(`WebSocket / 客户端连接: ${req.socket.remoteAddress}`);
+    logger.info('WebSocket / Universal 客户端已连接');
+    logger.debug(`WebSocket / Universal 客户端地址: ${req.socket.remoteAddress}`);
     eventDispatcher.addWsClient(ws);
     sendConnectEvent(ws);
     bindApiHandler(ws);
@@ -142,9 +145,9 @@ export function createWsServer(): void {
   const port = config.onebot.wsPort!;
   httpServer.listen(port, () => {
     logger.info(`OneBot WebSocket 服务器已启动，监听端口 ${port}`);
-    logger.info(`  ws://localhost:${port}/     (Universal: API + Event)`);
-    logger.info(`  ws://localhost:${port}/api  (仅 API 调用)`);
-    logger.info(`  ws://localhost:${port}/event (仅事件推送)`);
+    logger.debug(`  ws://localhost:${port}/     (Universal: API + Event)`);
+    logger.debug(`  ws://localhost:${port}/api  (仅 API 调用)`);
+    logger.debug(`  ws://localhost:${port}/event (仅事件推送)`);
   });
 
   // 心跳定时器（每 30 秒发送一次）

@@ -48,7 +48,7 @@ export class ChannelPoller extends EventEmitter {
     try {
       const self = await openwebuiClient.getSelfInfo();
       this.selfUserId = self.id;
-      logger.info(`机器人 OpenWebUI user_id: ${this.selfUserId}`);
+      logger.debug(`机器人 OpenWebUI user_id: ${this.selfUserId}`);
 
       // 如果 BOT_SELF_ID 未配置（为 0），自动从 OpenWebUI user_id 计算
       if (config.bot.selfId === 0) {
@@ -73,7 +73,7 @@ export class ChannelPoller extends EventEmitter {
       });
     }, config.pollInterval);
 
-    logger.info(`轮询间隔: ${config.pollInterval}ms`);
+    logger.debug(`轮询间隔: ${config.pollInterval}ms`);
   }
 
   /**
@@ -96,7 +96,7 @@ export class ChannelPoller extends EventEmitter {
       const channels = await openwebuiClient.getChannels();
       const groupCount = channels.filter(c => c.type !== 'dm').length;
       const dmCount = channels.filter(c => c.type === 'dm').length;
-      logger.info(`发现 ${channels.length} 个频道（${groupCount} 个群组，${dmCount} 个私信）`);
+      logger.info(`已加载 ${channels.length} 个频道（${groupCount} 个群组，${dmCount} 个私信）`);
 
       for (const channel of channels) {
         // 缓存频道信息
@@ -109,7 +109,7 @@ export class ChannelPoller extends EventEmitter {
             if (otherUserId) {
               const oneBotUserId = userIdToOneBotId(otherUserId);
               registerDmChannel(oneBotUserId, channel.id);
-              logger.debug(`DM 频道 ${channel.id} 对应用户 ${oneBotUserId}`);
+              logger.debug(`[Poller] 已缓存 DM 映射: channel=${channel.id}, user_id=${oneBotUserId}, self_owui_user_id=${this.selfUserId}`);
             }
           }
         } else {
@@ -161,8 +161,8 @@ export class ChannelPoller extends EventEmitter {
           const otherUserId = channel.user_ids.find(uid => uid !== this.selfUserId);
           if (otherUserId) {
             const oneBotUserId = userIdToOneBotId(otherUserId);
-            registerDmChannel(oneBotUserId, channel.id);
-            logger.debug(`DM 频道 ${channel.id} 对应用户 ${oneBotUserId}`);
+              registerDmChannel(oneBotUserId, channel.id);
+              logger.debug(`[Poller] 已缓存 DM 映射: channel=${channel.id}, user_id=${oneBotUserId}, self_owui_user_id=${this.selfUserId}`);
           }
         }
 
@@ -180,7 +180,7 @@ export class ChannelPoller extends EventEmitter {
         await this.pollChannel(channel.id, channel.name, channel.type);
       }
     } catch (err) {
-      logger.debug('轮询频道列表失败:', err);
+      logger.warn('轮询频道列表失败:', err);
     }
   }
 
@@ -263,7 +263,7 @@ export class ChannelPoller extends EventEmitter {
         arr.slice(0, arr.length - 1000).forEach((id) => this.seenMessageIds.delete(id));
       }
     } catch (err) {
-      logger.debug(`轮询频道 ${channelId} 失败:`, err);
+      logger.warn(`轮询频道 ${channelId} 失败:`, err);
     }
   }
 

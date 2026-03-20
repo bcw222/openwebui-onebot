@@ -71,7 +71,8 @@ class ReverseWsConnection {
     if (this.stopped) return;
 
     const wsUrl = toWsUrl(this.cfg.url);
-    logger.info(`反向 WS [${this.cfg.role}] 正在连接: ${wsUrl}`);
+    logger.info(`反向 WS [${this.cfg.role}] 正在连接`);
+    logger.debug(`反向 WS [${this.cfg.role}] 连接地址: ${wsUrl}`);
 
     const headers: Record<string, string> = {
       'X-Self-ID': String(config.bot.selfId),
@@ -96,7 +97,8 @@ class ReverseWsConnection {
     }
 
     this.ws.on('open', () => {
-      logger.info(`反向 WS [${this.cfg.role}] 连接成功: ${this.cfg.url}`);
+      logger.info(`反向 WS [${this.cfg.role}] 连接成功`);
+      logger.debug(`反向 WS [${this.cfg.role}] 已连接到: ${this.cfg.url}`);
 
       // Event 和 Universal 客户端：注册到事件分发器
       if (this.cfg.role === 'Event' || this.cfg.role === 'Universal') {
@@ -193,7 +195,8 @@ export class ReverseWsManager {
         });
         this.connections.push(conn);
         conn.start();
-        logger.info(`反向 WS Universal 客户端已启动: ${toWsUrl(url)}`);
+        logger.info('反向 WS Universal 客户端已启动');
+        logger.debug(`反向 WS Universal 客户端地址: ${toWsUrl(url)}`);
       }
     } else {
       // 分别启动 API 和 Event 客户端
@@ -203,7 +206,7 @@ export class ReverseWsManager {
       if (apiUrl && eventUrl && apiUrl === eventUrl) {
         // API URL 和 Event URL 相同时，使用 Universal 模式（单连接）
         // 避免重复处理 API 请求
-        logger.info(`反向 WS API URL 和 Event URL 相同，自动使用 Universal 模式`);
+        logger.info('反向 WS API URL 和 Event URL 相同，自动使用 Universal 模式');
         const conn = new ReverseWsConnection({
           url: apiUrl,
           role: 'Universal',
@@ -211,7 +214,8 @@ export class ReverseWsManager {
         });
         this.connections.push(conn);
         conn.start();
-        logger.info(`反向 WS Universal 客户端已启动: ${toWsUrl(apiUrl)}`);
+        logger.info('反向 WS Universal 客户端已启动');
+        logger.debug(`反向 WS Universal 客户端地址: ${toWsUrl(apiUrl)}`);
       } else {
         // API URL 和 Event URL 不同，分别建立连接
         if (apiUrl) {
@@ -222,7 +226,8 @@ export class ReverseWsManager {
           });
           this.connections.push(conn);
           conn.start();
-          logger.info(`反向 WS API 客户端已启动: ${toWsUrl(apiUrl)}`);
+          logger.info('反向 WS API 客户端已启动');
+          logger.debug(`反向 WS API 客户端地址: ${toWsUrl(apiUrl)}`);
         }
 
         if (eventUrl) {
@@ -233,7 +238,8 @@ export class ReverseWsManager {
           });
           this.connections.push(conn);
           conn.start();
-          logger.info(`反向 WS Event 客户端已启动: ${toWsUrl(eventUrl)}`);
+          logger.info('反向 WS Event 客户端已启动');
+          logger.debug(`反向 WS Event 客户端地址: ${toWsUrl(eventUrl)}`);
         }
       }
     }

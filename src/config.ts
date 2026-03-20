@@ -13,6 +13,8 @@ export interface Config {
   openwebui: {
     baseUrl: string;
     token: string;
+    email: string;
+    password: string;
   };
   onebot: {
     /** 正向 HTTP API 端口，null 表示不启用 */
@@ -33,9 +35,13 @@ export interface Config {
   pollInterval: number;
   /** API 请求超时（毫秒） */
   requestTimeout: number;
+  /** 打字指示器超时（毫秒） */
+  typingTimeoutMs: number;
   logLevel: string;
   /** 日志文件路径（留空则不写文件） */
   logFile: string;
+  /** 是否使用 Socket.IO 模式（默认 true） */
+  useSocketIO: boolean;
 }
 
 function requireEnv(name: string): string {
@@ -78,7 +84,9 @@ function parseReverseWsConfig(): ReverseWsConfig | null {
 export const config: Config = {
   openwebui: {
     baseUrl: process.env.OPENWEBUI_BASE_URL || 'http://localhost:3000',
-    token: requireEnv('OPENWEBUI_TOKEN'),
+    token: process.env.OPENWEBUI_TOKEN || '',
+    email: process.env.OPENWEBUI_EMAIL || '',
+    password: process.env.OPENWEBUI_PASSWORD || '',
   },
   onebot: {
     httpPort: parsePort('ONEBOT_HTTP_PORT'),
@@ -95,7 +103,11 @@ export const config: Config = {
   pollInterval: parseInt(process.env.POLL_INTERVAL || '2000', 10),
   /** API 请求超时（毫秒） */
   requestTimeout: parseInt(process.env.REQUEST_TIMEOUT || '10000', 10),
+  /** 打字指示器超时（毫秒） */
+  typingTimeoutMs: parseInt(process.env.TYPING_TIMEOUT_MS || '30000', 10),
   logLevel: process.env.LOG_LEVEL || 'info',
   /** 日志文件路径（留空则不写文件） */
   logFile: process.env.LOG_FILE || '',
+  /** 是否使用 Socket.IO 模式（默认 true，设置为 false 则使用轮询模式） */
+  useSocketIO: process.env.USE_SOCKET_IO !== 'false',
 };
