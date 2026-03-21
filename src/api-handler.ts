@@ -182,6 +182,10 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
   // 发送打字指示器（如果 Socket.IO 已连接）
   openWebUISocketClient.sendTypingIndicator(channelId);
 
+  // 提取引用回复 ID
+  const replyOneBotId = extractReplyId(message);
+  const replyOwuiId = replyOneBotId ? getOwuiMessageId(parseInt(replyOneBotId, 10)) : undefined;
+
   // 转换消息内容
   const content = oneBotMessageToOwuiContent(message);
   if (!content.trim()) {
@@ -190,6 +194,7 @@ async function sendGroupMsg(params: SendGroupMsgParams): Promise<{ message_id: n
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
     content,
+    ...(replyOwuiId ? { reply_to_id: replyOwuiId } : {}),
   });
 
   if (!result) {
@@ -466,6 +471,10 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
   // 发送打字指示器（如果 Socket.IO 已连接）
   openWebUISocketClient.sendTypingIndicator(channelId);
 
+  // 提取引用回复 ID
+  const replyOneBotId = extractReplyId(message);
+  const replyOwuiId = replyOneBotId ? getOwuiMessageId(parseInt(replyOneBotId, 10)) : undefined;
+
   const content = oneBotMessageToOwuiContent(message);
   if (!content.trim()) {
     throw new Error('消息内容为空');
@@ -473,6 +482,7 @@ async function sendPrivateMsg(userId: number, message: Message): Promise<{ messa
 
   const result = await openwebuiClient.postChannelMessage(channelId, {
     content,
+    ...(replyOwuiId ? { reply_to_id: replyOwuiId } : {}),
   });
 
   if (!result) {
