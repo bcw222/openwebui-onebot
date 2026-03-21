@@ -25,6 +25,13 @@ OpenWebUI Channels  ←→  openwebui-onebot  ←→  OneBot 11 客户端
 
 当 Socket.IO 连接失败或断开时，会自动降级到 HTTP 轮询模式；当 Socket.IO 恢复后，会自动切换回实时连接模式。
 
+### Socket.IO 消息去重说明
+
+- 仅将 OpenWebUI 的新消息事件 `message` 转换为 OneBot 消息事件
+- `message:update`、删除、反应等更新类事件不会被当作新消息再次上报
+- 对 Socket.IO 已处理消息 ID 做最近 1000 条内存去重，避免服务端重复推送时出现“一条消息收到两次”
+- HTTP 轮询模式同样会基于消息 ID 去重，避免重复上报
+
 ## 快速开始
 
 ### Docker（推荐）
@@ -70,7 +77,7 @@ OPENWEBUI_TOKEN=sk-xxx                     # 可选：HTTP API Token；未配置
 ```
 
 说明：
-- 当前项目的 [`Socket.IO`](src/socket-client.ts) 已优先对齐参考项目的登录方式，即通过 [`/api/v1/auths/signin`](src/socket-client.ts:65) 获取登录 token。
+- 当前项目的 [`Socket.IO`](src/socket-client.ts) 已优先对齐参考项目的登录方式，即通过 [`/api/v1/auths/signin()`](src/socket-client.ts:64) 获取登录 token。
 - 如果只配置 [`OPENWEBUI_TOKEN`](src/config.ts:15) 而不配置 [`OPENWEBUI_EMAIL`](src/config.ts:16) / [`OPENWEBUI_PASSWORD`](src/config.ts:17)，HTTP API 通常可用，但在部分环境下 Socket.IO 可能连上却收不到频道事件。
 
 ### OneBot 通信方式（至少配置一种）
@@ -169,6 +176,8 @@ ONEBOT_WS_REVERSE_URL=ws://localhost:8080/onebot/v11/ws
 
 - **ID 映射**：UUID ↔ 数字 ID 的哈希映射在内存中维护，重启后消息 ID 映射会重置（但频道/用户 ID 哈希保持一致）
 - **历史消息**：启动时不上报历史消息，只上报启动后的新消息（初始化时预加载最近 50 条消息的 ID 映射）
+- **消息更新事件**：OpenWebUI 的 `message:update` 仅视为消息更新，不会再次上报为 OneBot 新消息事件
+- **去重策略**：Socket.IO 与轮询模式都会基于消息 ID 去重，降低偶发重复投递造成的双重上报
 - **图片/语音**：图片显示为 URL 文本，语音显示为 `[语音消息]`（OpenWebUI 频道不支持媒体文件）
 
 ## 开发

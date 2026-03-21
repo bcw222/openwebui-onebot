@@ -37,6 +37,7 @@ export class MessageReceiverManager extends EventEmitter {
   private socketReconnectFailedHandler: (() => void) | null = null;
   private channelRefreshInFlight: Promise<void> | null = null;
   private lastChannelRefreshAt = 0;
+  private seenSocketMessageIds = new Set<string>();
 
   /**
    * 初始化：获取机器人自身信息和频道列表
@@ -141,6 +142,21 @@ export class MessageReceiverManager extends EventEmitter {
     this.channelRefreshTimer = null;
   }
 
+  private markSocketMessageSeen(messageId: string): boolean {
+    if (this.seenSocketMessageIds.has(messageId)) {
+      return false;
+    }
+
+    this.seenSocketMessageIds.add(messageId);
+
+    if (this.seenSocketMessageIds.size > 1000) {
+      const ids = Array.from(this.seenSocketMessageIds);
+      ids.slice(0, ids.length - 1000).forEach((id) => this.seenSocketMessageIds.delete(id));
+    }
+
+    return true;
+  }
+
   /**
    * 将 Socket.IO 消息事件转换为 OneBot 事件并发送
    */
@@ -171,14 +187,24 @@ export class MessageReceiverManager extends EventEmitter {
       return;
     }
 
-    // 只处理 message 和 message:update 类型的事件
-    if (eventType !== 'message' && eventType !== 'message:update') {
+    if (eventType === 'message:update') {
+      logger.debug(`[Receiver] 忽略消息更新事件：${messageData?.id || 'N/A'}`);
+      return;
+    }
+
+    // 只处理 message 类型的事件
+    if (eventType !== 'message') {
       logger.debug(`[Receiver] 忽略非消息事件：${eventType}`);
       return;
     }
 
     if (!messageData) {
       logger.warn('[Receiver] Socket.IO 消息无数据，忽略');
+      return;
+    }
+
+    if (!this.markSocketMessageSeen(messageData.id)) {
+      logger.debug(`[Receiver] 忽略重复的 Socket.IO 消息：${messageData.id}`);
       return;
     }
 
@@ -386,6 +412,7 @@ export class MessageReceiverManager extends EventEmitter {
 
     this.fallbackToPolling = true;
     this.stopChannelRefresh();
+    this.seenSocketMessageIds.clear();
     openWebUISocketClient.disconnect();
 
     if (this.socketReconnectTimer) {
@@ -441,6 +468,7 @@ export class MessageReceiverManager extends EventEmitter {
     }
 
     this.stopChannelRefresh();
+    this.seenSocketMessageIds.clear();
 
     if (this.socketMessageHandler) {
       openWebUISocketClient.offMessage(this.socketMessageHandler);
